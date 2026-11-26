@@ -169,7 +169,7 @@ Admin commands:
         Transfers projects and entries of one database to another.
 `
 
-func main (
+func main(
 ) {
 	for i := 1; i < len(os.Args); i++ {
 		switch (os.Args[i]) {

@@ -6,8 +6,7 @@ Rust is GOne. SQL will be left behind.
 Let's try to reach ultimate simplicity. No dependencies.
 
 - [x] add help command
-
-- [ ] establish filesystem db
+- [x] add basic database creation
 
 - [ ] add other commands, as defined in help text
 
@@ -15,6 +14,9 @@ Let's try to reach ultimate simplicity. No dependencies.
 This would replace a hardwired config.go
 Without this, this project qualifies for a suckless tag
 Maybe make it an optional feature?
+
+- [ ] BSDs compatiblity
+- [ ] Windows compatiblity?
 
 - [ ] rewrite README.md
 

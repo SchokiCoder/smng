@@ -20,8 +20,11 @@ all: $(APP_NAME)
 clean:
 	rm -f $(APP_NAME)
 
-run: clean $(APP_NAME)
+run: clean $(APP_NAME) vet
 	./$(APP_NAME)
+
+vet:
+	go vet
 
 $(APP_NAME): Makefile main.go
 	go build $(GO_DEFINES) -o $@
