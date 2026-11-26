@@ -1,44 +1,24 @@
-APP_NAME = smng
-INSTALL_BIN_DIR = /usr/bin
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (C) 2021 - 2023, 2026  Andy Frank Schoknecht
 
-debug:
-	cargo build
+APP_VERSION !=git describe --abbrev=0 --tags
 
-release:
-	cargo build --release
+GIT_HEAD !=git rev-parse --short HEAD
 
-mkconfig:
-	echo "/home/"${USER}"/.smng/worktimes.db" >> "db_path"
+APP_NAME         :=smng
+APP_NAME_FORMAL  :=SchokiManager
+APP_LICENSE      :=MPL-2.0
+APP_LICENSE_URL  :=https://mozilla.org/MPL/2.0
+APP_REPOSITORY   :=https://github.com/SchokiCoder/smng
 
-prepare: release mkconfig
+GO_DEFINES :=-ldflags "-X 'main.AppName=$(APP_NAME)' -X 'main.AppNameFormal=$(APP_NAME_FORMAL)' -X 'main.AppLicense=$(APP_LICENSE)' -X 'main.AppLicenseUrl=$(APP_LICENSE_URL)' -X 'main.AppRepository=$(APP_REPOSITORY)' -X 'main.AppVersion=$(APP_VERSION)'"
 
-install-config:
-	mkdir -p /etc/smng.d
-	cp "db_path" "/etc/${APP_NAME}.d/db_path"
+.PHONY: all clean
 
-install-manpage:
-	mkdir -p /usr/local/man/man1
-	cp manpage.1 /usr/local/man/man1/${APP_NAME}.1
-	gzip /usr/local/man/man1/${APP_NAME}.1
-	mandb
+all: $(APP_NAME)
 
-install-completion:
-	cp completion.bash /usr/share/bash-completion/completions/${APP_NAME}
+clean:
+	rm $(APP_NAME)
 
-install-utils: install-config install-manpage install-completion
-
-install: install-utils
-	mkdir -p ${INSTALL_BIN_DIR}
-	mv -f ./target/release/${APP_NAME} ${INSTALL_BIN_DIR}
-	chmod 755 ${INSTALL_BIN_DIR}/${APP_NAME}
-
-uninstall:
-	rm -f ${INSTALL_BIN_DIR}/${APP_NAME}
-	
-	rm -r -f /etc/smng.d
-	
-	rm -f /usr/share/bash-completion/completions/${APP_NAME}
-	
-	rm -f /usr/local/man/man1/${APP_NAME}.1
-	rm -f /usr/local/man/man1/${APP_NAME}.1.gz
-	mandb
+$(APP_NAME): Makefile main.go
+	go build $(GO_DEFINES) -o $@
