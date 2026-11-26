@@ -5,11 +5,11 @@ The license has been changed to MPL-2.0, the copyright updated.
 Rust is GOne. SQL will be left behind.
 Let's try to reach ultimate simplicity. No dependencies.
 
-- [ ] rethink commands and define help text as design document
+- [x] add help command
 
 - [ ] establish filesystem db
 
-- [ ] rewrite commands
+- [ ] add other commands, as defined in help text
 
 - [ ] add JSON config?
 This would replace a hardwired config.go

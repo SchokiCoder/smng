@@ -18,7 +18,10 @@ GO_DEFINES :=-ldflags "-X 'main.AppName=$(APP_NAME)' -X 'main.AppNameFormal=$(AP
 all: $(APP_NAME)
 
 clean:
-	rm $(APP_NAME)
+	rm -f $(APP_NAME)
+
+run: clean $(APP_NAME)
+	./$(APP_NAME)
 
 $(APP_NAME): Makefile main.go
 	go build $(GO_DEFINES) -o $@
