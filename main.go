@@ -65,6 +65,9 @@ const (
 	cmdTransferDb =                  "transfer-db"
 	cmdTransferProjectEntries =      "transfer-project-entries"
 	cmdTransferDbShort =             "trdb"
+
+	tblEntries = "entries"
+	tblProjects = "projects"
 )
 
 const (
@@ -169,54 +172,97 @@ Admin commands:
         Transfers projects and entries of one database to another.
 `
 
+func checkCmdArgs(
+	minArgs uint,
+	maxArgs uint,
+	cmd string,
+	cmdArgs []string,
+) bool {
+	if len(cmdArgs) < 1 {
+		fmt.Printf(
+			"Too few arguments given for command \"%v\"\n",
+			cmd)
+		return false
+	} else if len(cmdArgs) > 1 {
+		fmt.Printf(
+			"Too many arguments given for command \"%v\"\n",
+			cmd)
+		return false
+	}
+
+	return true
+}
+
+func help(
+) {
+	fmt.Printf(
+		appHelp,
+		os.Args[0],
+		cmdAboutShort, cmdAbout,
+		cmdHelpShort, cmdHelp,
+		cmdAddProjectShort, cmdAddProject,
+		cmdListProjectsShort, cmdListProjects,
+		cmdSetProjectNameShort, cmdSetProjectName,
+		cmdArchiveProject,
+		cmdDeleteProjectShort, cmdDeleteProject,
+		flagDeleteProjectPurge, flagDeleteProjectPurge,
+		cmdStartShort, cmdStart,
+		cmdStatusShort, cmdStatus,
+		cmdStopShort, cmdStop,
+		cmdAddEntryShort, cmdAddEntry,
+		cmdSetEntryProjectShort, cmdSetEntryProject,
+		cmdSetEntryDescriptionShort, cmdSetEntryDescription,
+		cmdSetEntryBeginShort, cmdSetEntryBegin,
+		cmdSetEntryEndShort, cmdSetEntryEnd,
+		cmdDeleteEntryShort, cmdDeleteEntry,
+		cmdTransferProjectEntriesShort, cmdTransferProjectEntries,
+		cmdSwapProjectEntriesShort, cmdSwapProjectEntries,
+		cmdShowWeekShort, cmdShowWeek,
+		cmdShowMonthShort, cmdShowMonth,
+		cmdShowProjectShort, cmdShowProject,
+		cmdCheckDbShort, cmdCheckDb,
+		cmdShowDbShort, cmdShowDb,
+		cmdTransferDbShort, cmdTransferDb)
+}
+
 func main(
 ) {
-	for i := 1; i < len(os.Args); i++ {
-		switch (os.Args[i]) {
-		case cmdAboutShort: fallthrough
-		case cmdAbout:
-			fmt.Printf(
-				appAbout,
-				AppNameFormal,
-				AppName,
-				AppVersion,
-				AppLicense,
-				AppRepository,
-				AppLicenseUrl)
+	var (
+		cmd string
+		cmdArgs []string
+	)
 
-		default:
-			fmt.Printf("Unknown command \"%v\"\n\n", os.Args[i])
-			fallthrough
-		case cmdHelpShort: fallthrough
-		case cmdHelp:
-			fmt.Printf(
-				appHelp,
-				os.Args[0],
-				cmdAboutShort, cmdAbout,
-				cmdHelpShort, cmdHelp,
-				cmdAddProjectShort, cmdAddProject,
-				cmdListProjectsShort, cmdListProjects,
-				cmdSetProjectNameShort, cmdSetProjectName,
-				cmdArchiveProject,
-				cmdDeleteProjectShort, cmdDeleteProject,
-				flagDeleteProjectPurge, flagDeleteProjectPurge,
-				cmdStartShort, cmdStart,
-				cmdStatusShort, cmdStatus,
-				cmdStopShort, cmdStop,
-				cmdAddEntryShort, cmdAddEntry,
-				cmdSetEntryProjectShort, cmdSetEntryProject,
-				cmdSetEntryDescriptionShort, cmdSetEntryDescription,
-				cmdSetEntryBeginShort, cmdSetEntryBegin,
-				cmdSetEntryEndShort, cmdSetEntryEnd,
-				cmdDeleteEntryShort, cmdDeleteEntry,
-				cmdTransferProjectEntriesShort, cmdTransferProjectEntries,
-				cmdSwapProjectEntriesShort, cmdSwapProjectEntries,
-				cmdShowWeekShort, cmdShowWeek,
-				cmdShowMonthShort, cmdShowMonth,
-				cmdShowProjectShort, cmdShowProject,
-				cmdCheckDbShort, cmdCheckDb,
-				cmdShowDbShort, cmdShowDb,
-				cmdTransferDbShort, cmdTransferDb)
-		}
+	if len(os.Args) < 2 {
+		fmt.Printf("No command given\n\n")
+		help()
+		return
+	}
+
+	cmd = os.Args[1]
+	cmdArgs = os.Args[2:]
+
+	switch (cmd) {
+	case cmdAboutShort: fallthrough
+	case cmdAbout:
+		fmt.Printf(
+			appAbout,
+			AppNameFormal,
+			AppName,
+			AppVersion,
+			AppLicense,
+			AppRepository,
+			AppLicenseUrl)
+
+	case cmdAddProjectShort: fallthrough
+	case cmdAddProject:
+		checkCmdArgs(1, 1, cmd, cmdArgs)
+		dbAddSet(tblProjects, cmdArgs[0])
+
+	default:
+		fmt.Printf("Unknown command \"%v\"\n\n", cmd)
+		fallthrough
+	case cmdHelpShort: fallthrough
+	case cmdHelp:
+		help()
 	}
 }

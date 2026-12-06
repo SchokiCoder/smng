@@ -10,28 +10,12 @@ import (
 )
 
 const (
-	dbFileIndex = "INDEX"
-	dbFileReadme = "README.txt"
-	dbFileVersion = "VERSION"
 	dbTableEntries = "entries"
 	dbTableProjects = "projects"
 
 	permDir = 0777
 	permFile = 0666
 )
-
-const dbContentIndex = `1
-`
-
-const dbContentfReadme = `This directory, including its content have been created by %v,
-a personal work time manager.
-See %v for more info.
-
-This directory and its files represent a database,
-which said program needs to function.
-You may browse and edit files within,
-but you will be responsible for all the breakage you cause. 
-`
 
 func dbCreate(
 ) bool {
