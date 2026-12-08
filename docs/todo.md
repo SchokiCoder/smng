@@ -14,7 +14,8 @@ No, just save config values in the DB in its own table.
 Without this, this project should qualify for a suckless tag.
 
 - [x] add SDB, a lib to make things even simpler
-- [ ] SDB: fix everything
+- [x] SDB: fix `SDB_CatFilepath`
+- [x] SDB: fix `SDB_MkDirParents`
 - [ ] SDB: implement `SDB_OpenDb`
 - [ ] SDB: implement `SDB_AddDataset`
 - [ ] SDB: implement `SDB_AddTable`

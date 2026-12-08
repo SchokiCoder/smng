@@ -110,14 +110,14 @@ SDB_CatFilepath(
 
 SDB_Err
 SDB_CreateDb(
-	char       *db_path,
+	const char *db_path,
 	const char *app_name,
 	const char *app_repo_url);
 
 SDB_Err
 SDB_MkDirParents(
-	char   *path,
-	mode_t  mode);
+	const char *path,
+	mode_t      mode);
 
 int
 SDB_OpenDb(
@@ -167,7 +167,7 @@ SDB_CatFilepath(
 
 SDB_Err
 SDB_CreateDb(
-	char       *db_path,
+	const char *db_path,
 	const char *app_name,
 	const char *app_repo_url)
 {
@@ -223,13 +223,28 @@ SDB_CreateDb(
 
 SDB_Err
 SDB_MkDirParents(
-	char   *path,
-	mode_t  mode)
+	const char *path,
+	mode_t      mode)
 {
 	const char dir_delim_str[2] = {SDB_DIR_DELIM, '\0'};
-	char *delim = path;
+
+	char   buf[SDB_PATH_SIZE] = "";
+	char  *delim;
+	size_t path_len;
+
+	path_len = strlen(path);
+	if (path_len >= SDB_PATH_SIZE) {
+		return SDB_ETOOLARGE;
+	}
+	strcpy(buf, path);
+	buf[path_len] = '\0';
+	delim = buf;
 
 	while (1) {
+		if (SDB_DIR_DELIM == *delim) {
+			delim += 1;
+		}
+
 		delim = strstr(delim, dir_delim_str);
 		if (NULL != delim) {
 			*delim = '\0';

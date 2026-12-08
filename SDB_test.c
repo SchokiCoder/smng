@@ -84,7 +84,7 @@ testAddDataset(const char *db_path)
 int
 main()
 {
-	char db_path[SDB_PATH_SIZE];
+	char db_path[SDB_PATH_SIZE] = "";
 	char *home;
 
 	home = getenv("HOME");
@@ -100,6 +100,8 @@ main()
 	/*testOpen(db_path);
 	testAddTable(db_path);
 	testAddDataset(db_path);*/
+
+	printf("All tests passed :)\n");
 
 	return 0;
 }
