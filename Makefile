@@ -11,7 +11,7 @@ APP_LICENSE      :=MPL-2.0
 APP_LICENSE_URL  :=https://mozilla.org/MPL/2.0
 APP_REPOSITORY   :=https://github.com/SchokiCoder/smng
 
-C_FLAGS       :=-std=c89 -pedantic -Wall -Wextra -Wvla -Wno-unused-variable -Wimplicit-fallthrough
+C_FLAGS       :=-std=c99 -pedantic -Wall -Wextra -Wvla -Wno-unused-variable -Wimplicit-fallthrough
 C_FLAGS_DEBUG :=$(C_FLAGS) -fsanitize=address,undefined -g
 
 C_DEFINES :=-D APP_NAME='"$(APP_NAME)"' -D APP_NAME_FORMAL='"$(APP_NAME_FORMAL)"' -D APP_LICENSE='"$(APP_LICENSE)"' -D APP_LICENSE_URL='"$(APP_LICENSE_URL)"' -D APP_REPOSITORY='"$(APP_REPOSITORY)"' -D APP_VERSION='"$(APP_VERSION)"'

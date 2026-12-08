@@ -125,9 +125,9 @@ const char *SDB_README_CONTENT = "# DISCLAIMER\n"
 "but you will be responsible for all the breakage you cause.\n"; 
 
 const struct SDB_Table SDB_TABLE_VERSION = {
-	"",
-	3,
-	{
+	.name = "",
+	.fields = 3,
+	.fieldt = {
 		SDB_DT_INT,
 		SDB_DT_INT,
 		SDB_DT_INT,
