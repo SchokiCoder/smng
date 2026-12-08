@@ -1,5 +1,5 @@
 #	SchokiManager
-#	Copyright (C) 2021  Andy Frank Schoknecht
+#	Copyright (C) 2021, 2026  Andy Frank Schoknecht
 #
 #	This program is free software: you can redistribute it and/or modify
 #	it under the terms of the GNU General Public License as published by
@@ -14,28 +14,34 @@
 #	You should have received a copy of the GNU General Public License
 #	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-CC = cc
-APP_NAME = smng
-CFLAGS = -std=c99 -Wall -Wextra -O3
-LIBS = -lschoki_misc -lsqlite3
-INCLUDE = -I /usr/include/schoki_misc
+APP_NAME        :=smng
+APP_VERSION     !=git describe --abbrev=0 --tags
+APP_LICENSE     :=GPL-3.0-or-later
+APP_LICENSE_URL :=https://www.gnu.org/licenses/
+APP_REPOSITORY  :=https://github.com/SchokiCoder/smng
 
-INSTALL_BIN_DIR = /usr/bin
+CC      :=cc
+CFLAGS  :=-std=c99 -Wall -Wextra
+DEFINES :=-D APP_NAME='"$(APP_NAME)"' -D APP_LICENSE='"$(APP_LICENSE)"' -D APP_LICENSE_URL='"$(APP_LICENSE_URL)"' -D APP_REPOSITORY='"$(APP_REPOSITORY)"' -D APP_VERSION='"$(APP_VERSION)"'
+LIBS    !=pkg-config --cflags --libs sqlite3
 
-options:
-	@echo smng build options:
-	@echo "CFLAGS	= ${CFLAGS}"
-	@echo "CC		= ${CC}"
-	@echo "LIBS		= ${LIBS}"
+#INSTALL_BIN_DIR = /usr/bin
+INSTALL_BIN_DIR = ~/.local/bin
+
+.PHONY: all clean install uninstall
+
+all: $(APP_NAME)
 
 clean:
-	rm -f ${APP_NAME} *.o
+	rm -f $(APP_NAME) *.o
 
 install:
-	${CC} src/*.c ${CFLAGS} ${INCLUDE} ${LIBS} -o ${APP_NAME}
-	mkdir -p ${INSTALL_BIN_DIR}
-	mv -f ${APP_NAME} ${INSTALL_BIN_DIR}
-	chmod 755 ${INSTALL_BIN_DIR}/${APP_NAME}
+	mkdir -p $(INSTALL_BIN_DIR)
+	cp -f $(APP_NAME) $(INSTALL_BIN_DIR)
+	chmod 755 $(INSTALL_BIN_DIR)/$(APP_NAME)
 
 uninstall:
-	rm -f ${INSTALL_BIN_DIR}/${APP_NAME}
+	rm -f $(INSTALL_BIN_DIR)/$(APP_NAME)
+
+$(APP_NAME): src/* Makefile
+	$(CC) $(CFLAGS) $(DEFINES) -o $@ src/*.c $(LIBS)

@@ -24,8 +24,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <sqlite3.h>
-#include <SM_string.h>
-#include "app.h"
+
 #include "config.h"
 #include "commands.h"
 #include "sql.h"
@@ -51,9 +50,9 @@ static const char FILE_DATABASE[] = "worktimes.db";
 #define DIGITSIZE_TIME 5			// 12:35
 #define DIGITSTR_TIME "5"
 
-void stdout_stream_char( const char c, const ul32_t amount )
+void stdout_stream_char( const char c, const int amount )
 {
-	for (ul32_t i = 0; i < amount; i++)
+	for (int i = 0; i < amount; i++)
 	{
 		putchar(c);
 	}
@@ -61,29 +60,29 @@ void stdout_stream_char( const char c, const ul32_t amount )
 
 void print_cmd_help( const Command cmd )
 {
+	char buf[256] = "";
+
 	printf("  %s:\n", DATA_COMMANDS[cmd].desc);
 
-	SM_String cmd_naming = SM_String_from(DATA_COMMANDS[cmd].name);
+	strcpy(buf, DATA_COMMANDS[cmd].name);
 
 	if (DATA_COMMANDS[cmd].has_abbr)
 	{
-		SM_String_append_cstr(&cmd_naming, ", ");
-		SM_String_append_cstr(&cmd_naming, DATA_COMMANDS[cmd].abbr);
+		strcat(buf, ", ");
+		strcat(buf, DATA_COMMANDS[cmd].abbr);
 	}
 
-	printf("  %-32s%s\n", cmd_naming.str, DATA_COMMANDS[cmd].args);
+	printf("  %-32s%s\n", buf, DATA_COMMANDS[cmd].args);
 
 	printf("\n");
-
-	SM_String_clear(&cmd_naming);
 }
 
-sl32_t database_connect(sqlite3 **db)
+int database_connect(sqlite3 **db)
 {
-	sl32_t rc_connect, rc_empty, rc_activate_fkeys, rc_create_work_records, rc_create_projects,
+	int rc_connect, rc_empty, rc_activate_fkeys, rc_create_work_records, rc_create_projects,
 		rc_create_indices;
 #ifndef STATIC_DATABASE_PATH
-	sl32_t rc_dir;
+	int rc_dir;
 	char path[PATH_MAX_LEN] = "";
 #endif /* STATIC_DATABASE_PATH */
 
@@ -124,7 +123,7 @@ sl32_t database_connect(sqlite3 **db)
 	// if no connection possible, end
 	if (rc_connect != SQLITE_OK)
 	{
-		printf("Sqlite-ERROR (%li): The database is missing or access is not given.\n"
+		printf("Sqlite-ERROR (%i): The database is missing or access is not given.\n"
 			"Check the path in the config and make sure permissions are not missing.\n", rc_connect);
 		return 1;
 	}
@@ -149,7 +148,7 @@ sl32_t database_connect(sqlite3 **db)
 		if (rc_activate_fkeys != SQLITE_OK)
 		{
 			printf(
-				"Sqlite-ERROR (%li): The activation of foreign keys in this database did not work.\n",
+				"Sqlite-ERROR (%i): The activation of foreign keys in this database did not work.\n",
 				rc_activate_fkeys);
 			return 3;
 		}
@@ -174,11 +173,11 @@ sl32_t database_connect(sqlite3 **db)
 	return 0;
 }
 
-ul8_t is_prev_record_done(sqlite3 *db, sl32_t *record_id, bool_t *record_done)
+int is_prev_record_done(sqlite3 *db, int *record_id, bool *record_done)
 {
 	sqlite3_stmt *stmt;
-	sl32_t rc_prepare;
-	sl32_t rc_step;
+	int rc_prepare;
+	int rc_step;
 
 	// check if there is an open record left
 	rc_prepare = sqlite3_prepare_v2(db, SQL_CHECK_PREVIOUS_RECORD, -1, &stmt, 0);
@@ -186,7 +185,7 @@ ul8_t is_prev_record_done(sqlite3 *db, sl32_t *record_id, bool_t *record_done)
 	if (rc_prepare != SQLITE_OK)
 	{
 		printf(
-			"Sqlite-ERROR (%li): Statement to check validity of previous record could not prepared.\n",
+			"Sqlite-ERROR (%i): Statement to check validity of previous record could not prepared.\n",
 			rc_prepare);
 		return 1;
 	}
@@ -197,14 +196,14 @@ ul8_t is_prev_record_done(sqlite3 *db, sl32_t *record_id, bool_t *record_done)
 	if (rc_step == SQLITE_DONE)
 	{
 		*record_id = 0;
-		*record_done = TRUE;
+		*record_done = true;
 		sqlite3_finalize(stmt);
 		return 0;
 	}
 	else if (rc_step != SQLITE_ROW)
 	{
 		printf(
-			"Sqlite-ERROR (%li): Statement to check validity of previous record could not be executed.\n",
+			"Sqlite-ERROR (%i): Statement to check validity of previous record could not be executed.\n",
 			rc_step);
 		sqlite3_finalize(stmt);
 		return 2;
@@ -212,29 +211,29 @@ ul8_t is_prev_record_done(sqlite3 *db, sl32_t *record_id, bool_t *record_done)
 
 	// save values to output pointers
 	*record_id = sqlite3_column_int(stmt, 0);
-	*record_done = (bool_t) (sqlite3_column_int(stmt, 1));
+	*record_done = (bool) (sqlite3_column_int(stmt, 1));
 
 	sqlite3_finalize(stmt);
 	return 0;
 }
 
-ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
+int show_records(sqlite3 *db, const time_t begin, const time_t end)
 {
 	sqlite3_stmt *stmt;
-	sl32_t rc_prepare;
-	sl32_t rc_bind[2];
-	sl32_t rc_step;
+	int rc_prepare;
+	int rc_bind[2];
+	int rc_step;
 	char timespan[2][14];
 	char worked_time[16];
 	struct tm *temp;
-	ul32_t hours, minutes, seconds;
-	ul32_t sum_seconds = 0;
-	ul32_t sum_hours, sum_minutes;
+	int hours, minutes, seconds;
+	int sum_seconds = 0;
+	int sum_hours, sum_minutes;
 
 	// get terminal width
 	struct winsize ws;
 	ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws);
-	const ul32_t term_len = ws.ws_col;
+	const int term_len = ws.ws_col;
 
 	// prepare sql
 	rc_prepare = sqlite3_prepare_v2(db, SQL_SHOW_RECORDS, -1, &stmt, 0);
@@ -245,7 +244,7 @@ ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
 		(rc_bind[0] != SQLITE_OK) ||
 		(rc_bind[1] != SQLITE_OK))
 	{
-		printf("Sqlite-ERROR (%li): Statement to show records could not be prepared.\n", rc_prepare);
+		printf("Sqlite-ERROR (%i): Statement to show records could not be prepared.\n", rc_prepare);
 		sqlite3_finalize(stmt);
 		return 1;
 	}
@@ -269,7 +268,7 @@ ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
 			" %-" DIGITSTR_TIME "s | %-" DIGITSTR_INT "s | %s\n",
 			"rec_id", "begin", "end", "time", "prj_id", "desc");
 
-		const ul32_t digitsize_header = DIGITSIZE_INT + DIGITSIZE_DAY_AND_TIME + DIGITSIZE_DAY_AND_TIME +
+		const int digitsize_header = DIGITSIZE_INT + DIGITSIZE_DAY_AND_TIME + DIGITSIZE_DAY_AND_TIME +
 			DIGITSIZE_TIME + DIGITSIZE_INT + (3 * 5) + 4;
 
 		stdout_stream_char('-', digitsize_header);
@@ -286,7 +285,7 @@ ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
 			minutes = minutes % 60;
 
 			// generate worked_time string as "hours(2):minutes(2)"
-			sprintf(worked_time, "%02lu:%02lu", hours, minutes);
+			sprintf(worked_time, "%02i:%02i", hours, minutes);
 
 			// print results
 			printf(
@@ -299,9 +298,9 @@ ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
 				sqlite3_column_int(stmt, 4));
 
 			// print desc
-			const ul32_t desc_len = SM_strlen((const char*) sqlite3_column_text(stmt, 5));
+			const int desc_len = strlen((const char*) sqlite3_column_text(stmt, 5));
 
-			for (ul32_t pos = 0, i = 0; i < desc_len - 1; i++, pos++)
+			for (int pos = 0, i = 0; i < desc_len - 1; i++, pos++)
 			{
                 if (pos > term_len - (digitsize_header - 4) - 1)
                 {
@@ -322,13 +321,13 @@ ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
 		sum_minutes = sum_seconds / 60;
 		sum_hours = sum_minutes / 60;
 		sum_minutes = sum_minutes % 60;
-		printf("\nSummarized work time: %02lu:%02lu\n", sum_hours, sum_minutes);
+		printf("\nSummarized work time: %02i:%02i\n", sum_hours, sum_minutes);
 	}
 	else if (rc_step == SQLITE_DONE)
 		printf("No records available.\n");
 	else
 	{
-		printf("Sqlite-Error (%li): Statement to show work-records could not be executed.\n", rc_step);
+		printf("Sqlite-Error (%i): Statement to show work-records could not be executed.\n", rc_step);
 		sqlite3_finalize(stmt);
 		return 2;
 	}
@@ -338,23 +337,23 @@ ul8_t show_records(sqlite3 *db, const time_t begin, const time_t end)
 	return 0;
 }
 
-sl32_t parse_id(sqlite3 *db, const sl32_t raw, const bool_t is_project, sl32_t *result)
+int parse_id(sqlite3 *db, const int raw, const bool is_project, int *result)
 {
 	sqlite3_stmt *stmt;
-	sl32_t rc_prep, rc_step;
+	int rc_prep, rc_step;
 
 	// if number is negative
 	if (raw < 0)
 	{
 		// find real id
-		if (is_project == TRUE)
+		if (is_project == true)
 			rc_prep = sqlite3_prepare_v2(db, SQL_MAX_PROJECT_ID, -1, &stmt, 0);
 		else
 			rc_prep = sqlite3_prepare_v2(db, SQL_MAX_RECORD_ID, -1, &stmt, 0);
 
 		if (rc_prep != SQLITE_OK)
 		{
-			printf("Sqlite-ERROR (%li): Statement to find real id could not be prepared.\n", rc_prep);
+			printf("Sqlite-ERROR (%i): Statement to find real id could not be prepared.\n", rc_prep);
 			sqlite3_finalize(stmt);
 			return 1;
 		}
@@ -363,7 +362,7 @@ sl32_t parse_id(sqlite3 *db, const sl32_t raw, const bool_t is_project, sl32_t *
 
 		if (rc_step != SQLITE_ROW)
 		{
-			printf("Sqlite-ERROR (%li): Statement to find real id could not be executed.\n", rc_step);
+			printf("Sqlite-ERROR (%i): Statement to find real id could not be executed.\n", rc_step);
 			sqlite3_finalize(stmt);
 			return 2;
 		}
@@ -380,14 +379,14 @@ sl32_t parse_id(sqlite3 *db, const sl32_t raw, const bool_t is_project, sl32_t *
 }
 
 #ifdef SANITIZE_DATETIME
-sl32_t sanitize_datetime(
-	const sl16_t year, const sl8_t month, const sl8_t day,
-	const sl8_t hour, const sl8_t minute )
+int sanitize_datetime(
+	const int year, const int month, const int day,
+	const int hour, const int minute )
 {
 	if (year < DT_YEAR_MIN ||
 		year > DT_YEAR_MAX)
 	{
-		printf("Given year %li is not allowed.\n", year);
+		printf("Given year %i is not allowed.\n", year);
 		return 1;
 	}
 

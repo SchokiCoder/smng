@@ -19,7 +19,7 @@
 #ifndef COMMANDS_H
 #define COMMANDS_H
 
-#include <SM_types.h>
+#include <stdbool.h>
 
 typedef enum Command
 {
@@ -47,10 +47,10 @@ typedef enum Command
 typedef struct CommandData
 {
 	char *name;
-	bool_t has_abbr;
+	bool has_abbr;
 	char *abbr;
 	char *desc;
-	bool_t has_args;
+	bool has_args;
 	char *args;
 } CommandData ;
 
@@ -102,45 +102,45 @@ typedef enum CommandDJB2
 } CommandDJB2 ;
 
 static const CommandData DATA_COMMANDS[] = {
-	{"help", TRUE, "h",
+	{"help", true, "h",
 	"show this message",
-	FALSE, "",},
+	false, "",},
 
-	{"add-project", TRUE, "ap",
+	{"add-project", true, "ap",
 	"add a project",
-	TRUE, "PROJECT_NAME"},
+	true, "PROJECT_NAME"},
 
-	{"show-projects", TRUE, "sp",
+	{"show-projects", true, "sp",
 	"show projects",
-	FALSE, ""},
+	false, ""},
 
-	{"edit-project", TRUE, "ep",
+	{"edit-project", true, "ep",
 	"edit project",
-	TRUE, "PROJECT_ID PROJECT_NAME"},
+	true, "PROJECT_ID PROJECT_NAME"},
 
-	{"delete-project", FALSE, "",
+	{"delete-project", false, "",
 	"delete project",
-	TRUE, "PROJECT_ID [PURGE]"},
+	true, "PROJECT_ID [PURGE]"},
 
-	{"record", TRUE, "r",
+	{"record", true, "r",
 	"record work time",
-	TRUE, "PROJECT_ID"},
+	true, "PROJECT_ID"},
 
-	{"status", FALSE, "",
+	{"status", false, "",
 	"show current work status",
-	FALSE, ""},
+	false, ""},
 
-	{"stop", TRUE, "s",
+	{"stop", true, "s",
 	"stop recording work time",
-	TRUE, "DESCRIPTION"},
+	true, "DESCRIPTION"},
 
-	{"edit-record-project", TRUE, "erp",
+	{"edit-record-project", true, "erp",
 	"edit work record's project",
-	TRUE, "RECORD_ID PROJECT_ID"},
+	true, "RECORD_ID PROJECT_ID"},
 
-	{"edit-record-begin", TRUE, "erb",
+	{"edit-record-begin", true, "erb",
 	"edit work record's begin",
-	TRUE,
+	true,
 #ifdef MAJOR_DATEFORMAT
 	"RECORD_ID HOUR MINUTE DAY MONTH YEAR"
 #else
@@ -148,9 +148,9 @@ static const CommandData DATA_COMMANDS[] = {
 #endif
 	},
 
-	{"edit-record-end", TRUE, "ere",
+	{"edit-record-end", true, "ere",
 	"edit work record's end",
-	TRUE,
+	true,
 #ifdef MAJOR_DATEFORMAT
 	"RECORD_ID HOUR MINUTE DAY MONTH YEAR"
 #else
@@ -158,21 +158,21 @@ static const CommandData DATA_COMMANDS[] = {
 #endif
 	},
 
-	{"edit-record-description", TRUE, "erd",
+	{"edit-record-description", true, "erd",
 	"edit work record's description",
-	TRUE, "RECORD_ID DESCRIPTION"},
+	true, "RECORD_ID DESCRIPTION"},
 
-	{"delete-record", FALSE, "",
+	{"delete-record", false, "",
 	"delete a work record",
-	TRUE, "RECORD_ID"},
+	true, "RECORD_ID"},
 
-	{"transfer-project-records", FALSE, "",
+	{"transfer-project-records", false, "",
 	"transfer all records from one project to another",
-	TRUE, "OLD_PROJECT_ID NEW_PORJECT_ID"},
+	true, "OLD_PROJECT_ID NEW_PORJECT_ID"},
 
-	{"show-week", TRUE, "sw",
+	{"show-week", true, "sw",
 	"show work records of a certain week",
-	TRUE,
+	true,
 #ifdef MAJOR_DATEFORMAT
 	"[DAY MONTH YEAR]"
 #else
@@ -180,9 +180,9 @@ static const CommandData DATA_COMMANDS[] = {
 #endif
 	},
 
-	{"show-month", TRUE, "sm",
+	{"show-month", true, "sm",
 	"show work records of a certain month",
-	TRUE,
+	true,
 #ifdef MAJOR_DATEFORMAT
 	"[MONTH YEAR]"
 #else
@@ -197,31 +197,31 @@ void cmd_add_project( const char *project_name );
 
 void cmd_show_projects( void );
 
-void cmd_edit_project( const sl32_t project_id, const char *project_name );
+void cmd_edit_project( const int project_id, const char *project_name );
 
-void cmd_delete_project( const sl32_t project_id, const bool_t purge );
+void cmd_delete_project( const int project_id, const bool purge );
 
-void cmd_record( const sl32_t project_id );
+void cmd_record( const int project_id );
 
 void cmd_status( void );
 
 void cmd_stop( const char *description );
 
-void cmd_edit_record_project( const sl32_t record_id, const sl32_t project_id );
+void cmd_edit_record_project( const int record_id, const int project_id );
 
 void cmd_edit_record_time(
-	const bool_t work_record_begin, const sl32_t record_id,
-	const sl16_t year, const sl8_t month, const sl8_t day,
-	const sl8_t hour, const sl8_t minute );
+	const bool work_record_begin, const int record_id,
+	const int year, const int month, const int day,
+	const int hour, const int minute );
 
-void cmd_edit_record_description( const sl32_t record_id, const char *desc );
+void cmd_edit_record_description( const int record_id, const char *desc );
 
-void cmd_delete_record( const sl32_t record_id );
+void cmd_delete_record( const int record_id );
 
-void cmd_transfer_project_records( const sl32_t src_project_id, const sl32_t dest_project_id );
+void cmd_transfer_project_records( const int src_project_id, const int dest_project_id );
 
-void cmd_show_records_month( const sl16_t year, const sl8_t month );
+void cmd_show_records_month( const int year, const int month );
 
-void cmd_show_records_week( const sl16_t year, const sl8_t month, const sl8_t day );
+void cmd_show_records_week( const int year, const int month, const int day );
 
 #endif /* COMMANDS_H */

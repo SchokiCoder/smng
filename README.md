@@ -5,15 +5,15 @@ Personal working time manager, to monitor the time you worked on each project.
 ## Dependencies
 
 + [sqlite3](https://sqlite.org/)
-+ [schoki_misc](https://github.com/SchokiCoder/schoki_misc.git)
 
 ## Installation
+
+Optionally, edit "src/config.h" before installing.
 
 ```
 git clone https://github.com/SchokiCoder/smng.git
 cd smng
-mv src/config.def.h src/config.h
-sudo make
+make install
 ```
 
 ## Example

@@ -23,7 +23,7 @@
 	Changes parameters of commands to fit dateformat used in most countries.
 
 	major dateformat: HH:MM DD-MM-YYYY
-	otherwise		: YYYY-MM-DD HH:MM
+	otherwise       : YYYY-MM-DD HH:MM
 */
 // #define MAJOR_DATEFORMAT
 
@@ -37,16 +37,16 @@
 	Defines what range of datetime values are accepted.
 */
 #ifdef SANITIZE_DATETIME
-	#define DT_YEAR_MAX		2100
-	#define DT_YEAR_MIN		2000
-	#define DT_MONTH_MAX	12
-	#define DT_MONTH_MIN	1
-	#define DT_DAY_MAX		31
-	#define DT_DAY_MIN		1
-	#define DT_HOUR_MAX		23
-	#define DT_HOUR_MIN		0
-	#define DT_MINUTE_MAX	59
-	#define DT_MINUTE_MIN	0
+	#define DT_YEAR_MAX   2100
+	#define DT_YEAR_MIN   2000
+	#define DT_MONTH_MAX  12
+	#define DT_MONTH_MIN  1
+	#define DT_DAY_MAX    31
+	#define DT_DAY_MIN    1
+	#define DT_HOUR_MAX   23
+	#define DT_HOUR_MIN   0
+	#define DT_MINUTE_MAX 59
+	#define DT_MINUTE_MIN 0
 #endif
 
 /* database creation definitions (does not affect existing db) */

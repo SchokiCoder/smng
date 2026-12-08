@@ -16,13 +16,25 @@
 	along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <SM_crypto.h>
-#include "app.h"
+
 #include "tools.h"
 #include "commands.h"
+
+unsigned int djb2_encode(const char *str)
+{
+	// credits to Daniel J. Bernstein for this algorithm
+	unsigned int result = 5381;
+	char temp;
+
+	while ((temp = *(str++)))
+		result += ((result << 5) + result) + temp;
+
+	return result;
+}
 
 void print_cmd_djb2( void )
 {
@@ -30,22 +42,22 @@ void print_cmd_djb2( void )
 
 	fprintf(file, "%-32s| %-10s | %-10s\n", "cmd", "name", "abbr");
 
-	for (uint32_t i = 0; i <= CMD_LAST; i++)
+	for (int i = 0; i <= CMD_LAST; i++)
 	{
 		if (DATA_COMMANDS[i].has_abbr)
 		{
 			fprintf(file,
 				"%-32s| %-10u | %-10u\n",
 				DATA_COMMANDS[i].name,
-				SM_djb2_encode(DATA_COMMANDS[i].name),
-				SM_djb2_encode(DATA_COMMANDS[i].abbr));
+				djb2_encode(DATA_COMMANDS[i].name),
+				djb2_encode(DATA_COMMANDS[i].abbr));
 		}
 		else
 		{
 			fprintf(file,
 				"%-32s| %-10u |\n",
 				DATA_COMMANDS[i].name,
-				SM_djb2_encode(DATA_COMMANDS[i].name));
+				djb2_encode(DATA_COMMANDS[i].name));
 
 		}
 	}
@@ -55,18 +67,18 @@ void print_cmd_djb2( void )
 
 int main( int argc, char *argv[] )
 {
-	u32_t cmd_hash;
-	bool_t edit_begin = FALSE;
-	bool_t force = FALSE;
-	sl32_t record_id;
-	sl32_t project_id;
-	sl32_t dest_project_id;
-	sl32_t src_project_id;
-	ul16_t year = -1;
-	ul8_t month = -1;
-	ul8_t day = -1;
-	ul8_t hour = -1;
-	ul8_t minute = -1;
+	unsigned int cmd_hash;
+	bool edit_begin = false;
+	bool force = false;
+	int record_id;
+	int project_id;
+	int dest_project_id;
+	int src_project_id;
+	int year = -1;
+	int month = -1;
+	int day = -1;
+	int hour = -1;
+	int minute = -1;
 
 	// if no command given, print help and end
 	if (argc < 2)
@@ -78,7 +90,7 @@ int main( int argc, char *argv[] )
 	}
 
 	// hash given command
-	cmd_hash = SM_djb2_encode(argv[1]);
+	cmd_hash = djb2_encode(argv[1]);
 
 	// execute command
 	switch (cmd_hash)
@@ -269,7 +281,7 @@ int main( int argc, char *argv[] )
 
 	case DJB2_EDIT_RECORD_BEGIN:
 	case DJB2_EDIT_RECORD_BEGIN_ABBR:
-		edit_begin = TRUE;
+		edit_begin = true;
 		goto EDIT_RECORD_CASE;
 
 	case DJB2_EDIT_RECORD_END:
@@ -285,7 +297,7 @@ int main( int argc, char *argv[] )
 		else if (argc == 2)
 		{
 			// print help, stop
-			if (edit_begin == TRUE)
+			if (edit_begin == true)
 				print_cmd_help(CMD_EDIT_RECORD_BEGIN);
 			else
 				print_cmd_help(CMD_EDIT_RECORD_END);
