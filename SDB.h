@@ -33,10 +33,18 @@
 #define SDB_INDEX_FIRST      1
 #define SDB_INDEX_FILENAME   "INDEX"
 #define SDB_README_FILENAME  "README.txt"
-#define SDB_VERSION_FILENAME "VERSION"
+#define SDB_VERSION_FILENAME "SDB_VERSION"
 
 /* Configuration defines
  */
+
+#ifndef SDB_BUF_SIZE
+#define SDB_BUF_SIZE 64
+#endif
+
+#ifndef SDB_DATASET_SIZE
+#define SDB_DATASET_SIZE 64
+#endif
 
 #ifndef SDB_MAX_TABLES
 #define SDB_MAX_TABLES 64
@@ -44,6 +52,10 @@
 
 #ifndef SDB_PATH_SIZE
 #define SDB_PATH_SIZE 1024
+#endif
+
+#ifndef SDB_TABLE_SIZE
+#define SDB_TABLE_SIZE 32
 #endif
 
 #ifndef SDB_TABLENAME_SIZE
@@ -56,6 +68,31 @@
 /* Types
  */
 
+typedef enum SDB_Datatype {
+	SDB_DT_INT
+} SDB_Datatype;
+
+typedef enum SDB_Err {
+	SDB_OK = 0,
+	SDB_ECONVERSION,
+	SDB_ECOULDNTCREATE,
+	SDB_ECOULDNTOPEN,
+	SDB_ENOTFOUND,
+	SDB_ETOOLARGE,
+	SDB_EVERSION
+} SDB_Err;
+
+union SDB_Data {
+	int i;
+};
+
+struct SDB_Table {
+	char name[SDB_TABLENAME_SIZE];
+
+	size_t       fields;
+	SDB_Datatype fieldt[SDB_TABLE_SIZE];
+};
+
 struct SDB {
 	uint32_t v_major;
 	uint32_t v_minor;
@@ -63,16 +100,15 @@ struct SDB {
 
 	char path[SDB_PATH_SIZE];
 
-	size_t tables;
-	char table[SDB_TABLENAME_SIZE][SDB_MAX_TABLES];
+	size_t           tables;
+	struct SDB_Table table[SDB_MAX_TABLES];
 };
 
-typedef enum SDB_Err {
-	SDB_OK = 0,
-	SDB_ECOULDNTCREATE,
-	SDB_ECOULDNTOPEN,
-	SDB_ETOOLARGE
-} SDB_Err;
+struct SDB_Dataset {
+	size_t         datas;
+	SDB_Datatype   dtype[SDB_DATASET_SIZE];
+	union SDB_Data data[SDB_DATASET_SIZE];
+};
 
 /* Constants
  */
@@ -88,16 +124,26 @@ const char *SDB_README_CONTENT = "# DISCLAIMER\n"
 "You may browse and edit files within,\n"
 "but you will be responsible for all the breakage you cause.\n"; 
 
+const struct SDB_Table SDB_TABLE_VERSION = {
+	"",
+	3,
+	{
+		SDB_DT_INT,
+		SDB_DT_INT,
+		SDB_DT_INT,
+	}
+};
+
 /* Function declarations
  */
 
-int
+SDB_Err
 SDB_AddDataset(
 	const struct SDB  *db,
 	const char        *table,
 	const char       **dataset);
 
-int
+SDB_Err
 SDB_AddTable(
 	struct SDB *db,
 	const char *name);
@@ -119,10 +165,17 @@ SDB_MkDirParents(
 	const char *path,
 	mode_t      mode);
 
-int
+SDB_Err
 SDB_OpenDb(
 	struct SDB *db,
 	const char *path);
+
+SDB_Err
+SDB_ReadDataset(
+	struct SDB             *db,
+	struct SDB_Dataset     *ds,
+	const struct SDB_Table  tbl,
+	const char             *filename);
 
 /* Function definitions
  */
@@ -262,6 +315,98 @@ SDB_MkDirParents(
 			break;
 		}
 	}
+
+	return SDB_OK;
+}
+
+SDB_Err
+SDB_OpenDb(
+	struct SDB *db,
+	const char *path)
+{
+	struct SDB_Dataset v;
+	SDB_Err            err;
+	size_t             path_len;
+
+	memset(db, 0, sizeof(*db));
+
+	path_len = strlen(path);
+	if (path_len >= SDB_PATH_SIZE) {
+		return SDB_ETOOLARGE;
+	}
+	strcpy(db->path, path);
+	db->path[path_len] = '\0';
+
+	err = SDB_ReadDataset(db, &v, SDB_TABLE_VERSION, SDB_VERSION_FILENAME);
+	if (SDB_OK != err) {
+		return err;
+	}
+
+	db->v_major = v.data[0].i;
+	db->v_minor = v.data[1].i;
+	db->v_patch = v.data[2].i;
+
+	if (SDB_VERSION_MAJOR < db->v_major) {
+		return SDB_EVERSION;
+	}
+
+	/* TODO look for tables */
+	db->tables = 0;
+
+	return SDB_OK;
+}
+
+SDB_Err
+SDB_ReadDataset(
+	struct SDB             *db,
+	struct SDB_Dataset     *ds,
+	const struct SDB_Table  tbl,
+	const char             *filename)
+{
+	char     buf[SDB_BUF_SIZE];
+	SDB_Err  err;
+	FILE    *f;
+	size_t   i;
+	char     path[SDB_PATH_SIZE];
+
+	ds->datas = 0;
+
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, db->path);
+	if (SDB_OK != err) {
+		return err;
+	}
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, tbl.name);
+	if (SDB_OK != err) {
+		return err;
+	}
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, filename);
+	if (SDB_OK != err) {
+		return err;
+	}
+
+	f = fopen(path, "r");
+	if (NULL == f) {
+		return SDB_ENOTFOUND;
+	}
+
+	for (i = 0; i < tbl.fields; i++) {
+		if (fgets(buf, SDB_BUF_SIZE, f) == NULL) {
+			break;
+		}
+
+		switch (ds->dtype[i]) {
+		case SDB_DT_INT:
+			errno = 0;
+			ds->data[i].i = strtol(buf, NULL, 10);
+			if (errno) {
+				return SDB_ECONVERSION;
+			}
+			break;
+		}
+		ds->datas += 1;
+	}
+
+	fclose(f);
 
 	return SDB_OK;
 }

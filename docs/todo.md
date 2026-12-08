@@ -1,4 +1,27 @@
-# smng 3.0.0
+# 3.2.0
+
+- [ ] add a tray icon menu for starting and stopping?
+Then we can surely just use a deamon
+
+- [ ] tray icon indicates status?
+Upon hover and if active, say which project and since when work started
+
+- [ ] right click on tray icon to get quit option
+
+# 3.1.0
+
+- [ ] add min and max work time per week
+- [ ] and a warning/alarming method for when min/max work time is not met
+For min have a daily quota. You need to achieve (100/7) % every day.
+When you start up machine,
+and you have under (100 / 7 * weekday) % print warning once. 
+This needs a cronjob or a daemon? Rather a cronjob.
+For max, notify as soon as the time is met. Easy.
+- [ ] add configurably partial hourtracking over- and underflow
+`cur_week_worktime - ((prev_week_worktime - week_quota) * week_overflow_factor)`
+Default for `week_overflow_factor` is 0.5, I guess.
+
+# 3.0.0
 
 - [x] burn away the techs, begin again
 The license has been changed to MPL-2.0, the copyright updated.
@@ -16,7 +39,9 @@ Without this, this project should qualify for a suckless tag.
 - [x] add SDB, a lib to make things even simpler
 - [x] SDB: fix `SDB_CatFilepath`
 - [x] SDB: fix `SDB_MkDirParents`
-- [ ] SDB: implement `SDB_OpenDb`
+- [x] SDB: implement `SDB_OpenDb`
+- [ ] SDB: implement table lookup in `SDB_OpenDb`
+- [ ] SDB: handle fgets ending before newline in `SDB_ReadDataset`
 - [ ] SDB: implement `SDB_AddDataset`
 - [ ] SDB: implement `SDB_AddTable`
 - [ ] SDB: test `testCreate` should fail when DB already there
@@ -46,16 +71,8 @@ Without this, this project should qualify for a suckless tag.
 - [ ] add show-db command
 - [ ] add transfer-db command
 
-- [ ] add min and max work time per week
-- [ ] and a warning/alarming method for when min/max work time is not met
-For min have a daily quota. You need to achieve (100/7) % every day.
-When you start up machine,
-and you have under (100 / 7 * weekday) % print warning once. 
-This needs a cronjob or a daemon? Rather a cronjob.
-For max, notify as soon as the time is met. Easy.
-
 - [ ] BSDs compatiblity
-- [ ] Windows compatiblity?
+- [ ] Windows compatiblity
 
 - [ ] rewrite README.md
 

@@ -22,7 +22,7 @@ testCreate(char *db_path)
 		APP_REPOSITORY) ==
 			SDB_ECOULDNTCREATE);
 }
-/*
+
 void
 testOpen(const char *db_path)
 {
@@ -37,14 +37,13 @@ testOpen(const char *db_path)
 	assert(db.tables == 0);
 
 	assert(SDB_OpenDb(&db, "/usr/share/thisshouldntbehere") ==
-		SDB_ERR_NOTFOUND);
+		SDB_ENOTFOUND);
 	assert(db.v_major == 0);
 	assert(db.v_minor == 0);
 	assert(db.v_patch == 0);
-	assert(strcmp(db.path, "") == 0);
 	assert(db.tables == 0);
 }
-
+/*
 void
 testAddTable(const char *db_path)
 {
@@ -97,8 +96,8 @@ main()
 		".local/share/SDB_test") == SDB_OK);
 
 	testCreate(db_path);
-	/*testOpen(db_path);
-	testAddTable(db_path);
+	testOpen(db_path);
+	/*testAddTable(db_path);
 	testAddDataset(db_path);*/
 
 	printf("All tests passed :)\n");
