@@ -137,9 +137,11 @@ SDB_CatFilepath(
 {
 	size_t dest_len;
 	size_t src_len;
+	size_t pos;
 
 	dest_len = strlen(dest);
-	if (dest[dest_len - 1] != SDB_DIR_DELIM) {
+	if (dest_len > 0 &&
+	    dest[dest_len - 1] != SDB_DIR_DELIM) {
 		if (dest_size <= dest_len + 1) {
 			return SDB_ETOOLARGE;
 		}
@@ -151,7 +153,13 @@ SDB_CatFilepath(
 	if (dest_size <= dest_len + src_len) {
 		return SDB_ETOOLARGE;
 	}
-	strncpy(&dest[dest_len - 1], src, dest_size - dest_len);
+
+	if (dest_len > 0) {
+		pos = dest_len;
+	} else {
+		pos = 0;
+	}
+	strncpy(&dest[pos], src, dest_size - pos);
 	dest[dest_size - 1] = '\0';
 
 	return SDB_OK;
