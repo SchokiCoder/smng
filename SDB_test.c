@@ -14,25 +14,36 @@
 void
 testCreate(char *db_path)
 {
-	assert(SDB_CreateDb(db_path, "SDB_test", APP_REPOSITORY) == SDB_OK);
+	struct SDB db;
+
+	assert(SDB_CreateDb(&db, db_path, "SDB_test", APP_REPOSITORY) == SDB_OK);
+	assert(SDB_VERSION_MAJOR == db.v_major);
+	assert(SDB_VERSION_MINOR == db.v_minor);
+	assert(SDB_VERSION_PATCH == db.v_patch);
+	assert(strcmp(db.path, db_path) == 0);
+	assert(db.tables == 0);
 
 	assert(SDB_CreateDb(
+		&db,
 		"/usr/share/thisshouldntbehere",
 		"SDB_test",
 		APP_REPOSITORY) ==
 			SDB_ECOULDNTCREATE);
+	assert(db.v_major == 0);
+	assert(db.v_minor == 0);
+	assert(db.v_patch == 0);
+	assert(db.tables == 0);
 }
 
 void
 testOpen(const char *db_path)
 {
 	struct SDB db;
-	memset(&db, 0, sizeof(db));
 
 	assert(SDB_OpenDb(&db, db_path) == SDB_OK);
-	assert(db.v_major == SDB_VERSION_MAJOR);
-	assert(db.v_minor == SDB_VERSION_MINOR);
-	assert(db.v_patch == SDB_VERSION_PATCH);
+	assert(SDB_VERSION_MAJOR == db.v_major);
+	assert(SDB_VERSION_MINOR == db.v_minor);
+	assert(SDB_VERSION_PATCH == db.v_patch);
 	assert(strcmp(db.path, db_path) == 0);
 	assert(db.tables == 0);
 
@@ -81,10 +92,15 @@ testAddDataset(const char *db_path)
 }
 */
 int
-main()
+main(
+	int    argc,
+	char **argv)
 {
 	char db_path[SDB_PATH_SIZE] = "";
 	char *home;
+
+	(void) argc;
+	(void) argv;
 
 	home = getenv("HOME");
 	assert(NULL != home);

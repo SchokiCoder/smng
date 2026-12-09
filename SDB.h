@@ -42,10 +42,6 @@
 #define SDB_BUF_SIZE 64
 #endif
 
-#ifndef SDB_DATASET_SIZE
-#define SDB_DATASET_SIZE 64
-#endif
-
 #ifndef SDB_MAX_TABLES
 #define SDB_MAX_TABLES 64
 #endif
@@ -77,6 +73,7 @@ typedef enum SDB_Err {
 	SDB_ECONVERSION,
 	SDB_ECOULDNTCREATE,
 	SDB_ECOULDNTOPEN,
+	SDB_ECOULDNTWRITE,
 	SDB_ENOTFOUND,
 	SDB_ETOOLARGE,
 	SDB_EVERSION
@@ -105,9 +102,8 @@ struct SDB {
 };
 
 struct SDB_Dataset {
-	size_t         datas;
-	SDB_Datatype   dtype[SDB_DATASET_SIZE];
-	union SDB_Data data[SDB_DATASET_SIZE];
+	const struct SDB_Table *tbl;
+	union SDB_Data          data[SDB_TABLE_SIZE];
 };
 
 /* Constants
@@ -134,6 +130,15 @@ const struct SDB_Table SDB_TABLE_VERSION = {
 	}
 };
 
+const struct SDB_Dataset SDB_DATASET_VERSION = {
+	.tbl = &SDB_TABLE_VERSION,
+	.data = {
+		{SDB_VERSION_MAJOR},
+		{SDB_VERSION_MINOR},
+		{SDB_VERSION_PATCH},
+	},
+};
+
 /* Function declarations
  */
 
@@ -156,6 +161,7 @@ SDB_CatFilepath(
 
 SDB_Err
 SDB_CreateDb(
+	struct SDB *db,
 	const char *db_path,
 	const char *app_name,
 	const char *app_repo_url);
@@ -166,16 +172,27 @@ SDB_MkDirParents(
 	mode_t      mode);
 
 SDB_Err
+SDB_New(
+	struct SDB *db,
+	const char *path);
+
+SDB_Err
 SDB_OpenDb(
 	struct SDB *db,
 	const char *path);
 
 SDB_Err
 SDB_ReadDataset(
-	struct SDB             *db,
-	struct SDB_Dataset     *ds,
-	const struct SDB_Table  tbl,
-	const char             *filename);
+	struct SDB         *db,
+	struct SDB_Dataset *ds,
+	const char         *filename,
+	size_t             *fields_read);
+
+SDB_Err
+SDB_WriteDataset(
+	const struct SDB         *db,
+	const struct SDB_Dataset  ds,
+	const char               *filename);
 
 /* Function definitions
  */
@@ -220,6 +237,7 @@ SDB_CatFilepath(
 
 SDB_Err
 SDB_CreateDb(
+	struct SDB *db,
 	const char *db_path,
 	const char *app_name,
 	const char *app_repo_url)
@@ -227,6 +245,11 @@ SDB_CreateDb(
 	SDB_Err err;
 	FILE *f;
 	char path[SDB_PATH_SIZE] = "";
+
+	err = SDB_New(db, db_path);
+	if (SDB_OK != err) {
+		return err;
+	}
 
 	err = SDB_MkDirParents(db_path, SDB_DIR_MODE);
 	if (SDB_OK != err) {
@@ -246,30 +269,22 @@ SDB_CreateDb(
 	if (NULL == f) {
 		return SDB_ECOULDNTOPEN;
 	}
+	errno = 0;
 	fprintf(f, SDB_README_CONTENT, app_name, app_repo_url);
+	if (errno) {
+		fclose(f);
+		return SDB_ECOULDNTWRITE;
+	}
 	fclose(f);
-	path[0] = '\0';
 
-	err = SDB_CatFilepath(path, SDB_PATH_SIZE, db_path);
+	err = SDB_WriteDataset(db, SDB_DATASET_VERSION, SDB_VERSION_FILENAME);
 	if (SDB_OK != err) {
 		return err;
 	}
-	err = SDB_CatFilepath(path, SDB_PATH_SIZE, SDB_VERSION_FILENAME);
-	if (SDB_OK != err) {
-		return err;
-	}
 
-	f = fopen(path, "w");
-	if (NULL == f) {
-		return SDB_ECOULDNTOPEN;
-	}
-	fprintf(
-		f,
-		"%u\n%u\n%u\n",
-		SDB_VERSION_MAJOR,
-		SDB_VERSION_MINOR,
-		SDB_VERSION_PATCH);
-	fclose(f);
+	db->v_major = SDB_VERSION_MAJOR;
+	db->v_minor = SDB_VERSION_MINOR;
+	db->v_patch = SDB_VERSION_PATCH;
 
 	return SDB_OK;
 }
@@ -320,13 +335,11 @@ SDB_MkDirParents(
 }
 
 SDB_Err
-SDB_OpenDb(
+SDB_New(
 	struct SDB *db,
 	const char *path)
 {
-	struct SDB_Dataset v;
-	SDB_Err            err;
-	size_t             path_len;
+	size_t path_len;
 
 	memset(db, 0, sizeof(*db));
 
@@ -337,7 +350,26 @@ SDB_OpenDb(
 	strcpy(db->path, path);
 	db->path[path_len] = '\0';
 
-	err = SDB_ReadDataset(db, &v, SDB_TABLE_VERSION, SDB_VERSION_FILENAME);
+	return SDB_OK;
+}
+
+SDB_Err
+SDB_OpenDb(
+	struct SDB *db,
+	const char *path)
+{
+	SDB_Err            err;
+	struct SDB_Dataset v = {
+		.tbl = &SDB_TABLE_VERSION,
+	};
+	size_t             read;
+
+	err = SDB_New(db, path);
+	if (SDB_OK != err) {
+		return err;
+	}
+
+	err = SDB_ReadDataset(db, &v, SDB_VERSION_FILENAME, &read);
 	if (SDB_OK != err) {
 		return err;
 	}
@@ -358,10 +390,10 @@ SDB_OpenDb(
 
 SDB_Err
 SDB_ReadDataset(
-	struct SDB             *db,
-	struct SDB_Dataset     *ds,
-	const struct SDB_Table  tbl,
-	const char             *filename)
+	struct SDB         *db,
+	struct SDB_Dataset *ds,
+	const char         *filename,
+	size_t             *fields_read)
 {
 	char     buf[SDB_BUF_SIZE];
 	SDB_Err  err;
@@ -369,13 +401,15 @@ SDB_ReadDataset(
 	size_t   i;
 	char     path[SDB_PATH_SIZE];
 
-	ds->datas = 0;
+	if (NULL != fields_read) {
+		*fields_read = 0;
+	}
 
 	err = SDB_CatFilepath(path, SDB_PATH_SIZE, db->path);
 	if (SDB_OK != err) {
 		return err;
 	}
-	err = SDB_CatFilepath(path, SDB_PATH_SIZE, tbl.name);
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, ds->tbl->name);
 	if (SDB_OK != err) {
 		return err;
 	}
@@ -389,12 +423,12 @@ SDB_ReadDataset(
 		return SDB_ENOTFOUND;
 	}
 
-	for (i = 0; i < tbl.fields; i++) {
+	for (i = 0; i < ds->tbl->fields; i++) {
 		if (fgets(buf, SDB_BUF_SIZE, f) == NULL) {
 			break;
 		}
 
-		switch (ds->dtype[i]) {
+		switch (ds->tbl->fieldt[i]) {
 		case SDB_DT_INT:
 			errno = 0;
 			ds->data[i].i = strtol(buf, NULL, 10);
@@ -403,7 +437,56 @@ SDB_ReadDataset(
 			}
 			break;
 		}
-		ds->datas += 1;
+	}
+
+	if (NULL != fields_read) {
+		*fields_read = i;
+	}
+
+	fclose(f);
+
+	return SDB_OK;
+}
+
+SDB_Err
+SDB_WriteDataset(
+	const struct SDB         *db,
+	const struct SDB_Dataset  ds,
+	const char               *filename)
+{
+	SDB_Err  err;
+	FILE    *f;
+	size_t   i;
+	char     path[SDB_PATH_SIZE];
+
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, db->path);
+	if (SDB_OK != err) {
+		return err;
+	}
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, ds.tbl->name);
+	if (SDB_OK != err) {
+		return err;
+	}
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, filename);
+	if (SDB_OK != err) {
+		return err;
+	}
+
+	f = fopen(path, "w");
+	if (NULL == f) {
+		return SDB_ECOULDNTOPEN;
+	}
+
+	for (i = 0; i < ds.tbl->fields; i++) {
+		errno = 0;
+		switch (ds.tbl->fieldt[i]) {
+		case SDB_DT_INT:
+			fprintf(f, "%i\n", ds.data[i].i);
+			if (errno) {
+				return SDB_ECOULDNTWRITE;
+			}
+			break;
+		}
 	}
 
 	fclose(f);

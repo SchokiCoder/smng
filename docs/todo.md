@@ -40,6 +40,15 @@ Without this, this project should qualify for a suckless tag.
 - [x] SDB: fix `SDB_CatFilepath`
 - [x] SDB: fix `SDB_MkDirParents`
 - [x] SDB: implement `SDB_OpenDb`
+- [x] SDB: add `SDB_WriteDataset`
+Also clean up data types,
+fix missing error check on db readme file creation,
+and replace db version file write with `SDB_WriteDataset`.
+
+- [ ] every table dir should have a FIELDS file from which we take the amount of fields and what kind they are
+- [ ] now that we have `SDB_DATASET_VERSION`, the test can easily create an incompatible database to check against the case of opening it
+- [ ] there should be an `APP_VERSION` root file
+
 - [ ] SDB: implement table lookup in `SDB_OpenDb`
 - [ ] SDB: handle fgets ending before newline in `SDB_ReadDataset`
 - [ ] SDB: implement `SDB_AddDataset`
