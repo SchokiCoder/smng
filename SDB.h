@@ -91,9 +91,9 @@ struct SDB_Table {
 };
 
 struct SDB {
-	uint32_t v_major;
-	uint32_t v_minor;
-	uint32_t v_patch;
+	uint32_t vMajor;
+	uint32_t vMinor;
+	uint32_t vPatch;
 
 	char path[SDB_PATH_SIZE];
 
@@ -156,15 +156,15 @@ SDB_AddTable(
 SDB_Err
 SDB_CatFilepath(
 	char         *dest,
-	const size_t  dest_size,
+	const size_t  destSize,
 	const char   *src);
 
 SDB_Err
 SDB_CreateDb(
 	struct SDB *db,
-	const char *db_path,
-	const char *app_name,
-	const char *app_repo_url);
+	const char *dbPath,
+	const char *appName,
+	const char *appRepoUrl);
 
 SDB_Err
 SDB_MkDirParents(
@@ -186,7 +186,7 @@ SDB_ReadDataset(
 	struct SDB         *db,
 	struct SDB_Dataset *ds,
 	const char         *filename,
-	size_t             *fields_read);
+	size_t             *fieldsRead);
 
 SDB_Err
 SDB_WriteDataset(
@@ -202,35 +202,35 @@ SDB_WriteDataset(
 SDB_Err
 SDB_CatFilepath(
 	char         *dest,
-	const size_t  dest_size,
+	const size_t  destSize,
 	const char   *src)
 {
-	size_t dest_len;
-	size_t src_len;
+	size_t destLen;
+	size_t srcLen;
 	size_t pos;
 
-	dest_len = strlen(dest);
-	if (dest_len > 0 &&
-	    dest[dest_len - 1] != SDB_DIR_DELIM) {
-		if (dest_size <= dest_len + 1) {
+	destLen = strlen(dest);
+	if (destLen > 0 &&
+	    dest[destLen - 1] != SDB_DIR_DELIM) {
+		if (destSize <= destLen + 1) {
 			return SDB_ETOOLARGE;
 		}
-		dest[dest_len] = SDB_DIR_DELIM;
-		dest_len++;
+		dest[destLen] = SDB_DIR_DELIM;
+		destLen++;
 	}
 
-	src_len = strlen(src);
-	if (dest_size <= dest_len + src_len) {
+	srcLen = strlen(src);
+	if (destSize <= destLen + srcLen) {
 		return SDB_ETOOLARGE;
 	}
 
-	if (dest_len > 0) {
-		pos = dest_len;
+	if (destLen > 0) {
+		pos = destLen;
 	} else {
 		pos = 0;
 	}
-	strncpy(&dest[pos], src, dest_size - pos);
-	dest[dest_size - 1] = '\0';
+	strncpy(&dest[pos], src, destSize - pos);
+	dest[destSize - 1] = '\0';
 
 	return SDB_OK;
 }
@@ -238,25 +238,25 @@ SDB_CatFilepath(
 SDB_Err
 SDB_CreateDb(
 	struct SDB *db,
-	const char *db_path,
-	const char *app_name,
-	const char *app_repo_url)
+	const char *dbPath,
+	const char *appName,
+	const char *appRepoUrl)
 {
 	SDB_Err err;
 	FILE *f;
 	char path[SDB_PATH_SIZE] = "";
 
-	err = SDB_New(db, db_path);
+	err = SDB_New(db, dbPath);
 	if (SDB_OK != err) {
 		return err;
 	}
 
-	err = SDB_MkDirParents(db_path, SDB_DIR_MODE);
+	err = SDB_MkDirParents(dbPath, SDB_DIR_MODE);
 	if (SDB_OK != err) {
 		return err;
 	}
 
-	err = SDB_CatFilepath(path, SDB_PATH_SIZE, db_path);
+	err = SDB_CatFilepath(path, SDB_PATH_SIZE, dbPath);
 	if (SDB_OK != err) {
 		return err;
 	}
@@ -270,7 +270,7 @@ SDB_CreateDb(
 		return SDB_ECOULDNTOPEN;
 	}
 	errno = 0;
-	fprintf(f, SDB_README_CONTENT, app_name, app_repo_url);
+	fprintf(f, SDB_README_CONTENT, appName, appRepoUrl);
 	if (errno) {
 		fclose(f);
 		return SDB_ECOULDNTWRITE;
@@ -282,9 +282,9 @@ SDB_CreateDb(
 		return err;
 	}
 
-	db->v_major = SDB_VERSION_MAJOR;
-	db->v_minor = SDB_VERSION_MINOR;
-	db->v_patch = SDB_VERSION_PATCH;
+	db->vMajor = SDB_VERSION_MAJOR;
+	db->vMinor = SDB_VERSION_MINOR;
+	db->vPatch = SDB_VERSION_PATCH;
 
 	return SDB_OK;
 }
@@ -294,18 +294,18 @@ SDB_MkDirParents(
 	const char *path,
 	mode_t      mode)
 {
-	const char dir_delim_str[2] = {SDB_DIR_DELIM, '\0'};
+	const char dirDelimStr[2] = {SDB_DIR_DELIM, '\0'};
 
 	char   buf[SDB_PATH_SIZE] = "";
 	char  *delim;
-	size_t path_len;
+	size_t pathLen;
 
-	path_len = strlen(path);
-	if (path_len >= SDB_PATH_SIZE) {
+	pathLen = strlen(path);
+	if (pathLen >= SDB_PATH_SIZE) {
 		return SDB_ETOOLARGE;
 	}
 	strcpy(buf, path);
-	buf[path_len] = '\0';
+	buf[pathLen] = '\0';
 	delim = buf;
 
 	while (1) {
@@ -313,7 +313,7 @@ SDB_MkDirParents(
 			delim += 1;
 		}
 
-		delim = strstr(delim, dir_delim_str);
+		delim = strstr(delim, dirDelimStr);
 		if (NULL != delim) {
 			*delim = '\0';
 		}
@@ -339,16 +339,16 @@ SDB_New(
 	struct SDB *db,
 	const char *path)
 {
-	size_t path_len;
+	size_t pathLen;
 
 	memset(db, 0, sizeof(*db));
 
-	path_len = strlen(path);
-	if (path_len >= SDB_PATH_SIZE) {
+	pathLen = strlen(path);
+	if (pathLen >= SDB_PATH_SIZE) {
 		return SDB_ETOOLARGE;
 	}
 	strcpy(db->path, path);
-	db->path[path_len] = '\0';
+	db->path[pathLen] = '\0';
 
 	return SDB_OK;
 }
@@ -374,11 +374,11 @@ SDB_OpenDb(
 		return err;
 	}
 
-	db->v_major = v.data[0].i;
-	db->v_minor = v.data[1].i;
-	db->v_patch = v.data[2].i;
+	db->vMajor = v.data[0].i;
+	db->vMinor = v.data[1].i;
+	db->vPatch = v.data[2].i;
 
-	if (SDB_VERSION_MAJOR < db->v_major) {
+	if (SDB_VERSION_MAJOR < db->vMajor) {
 		return SDB_EVERSION;
 	}
 

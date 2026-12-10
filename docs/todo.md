@@ -45,6 +45,9 @@ Also clean up data types,
 fix missing error check on db readme file creation,
 and replace db version file write with `SDB_WriteDataset`.
 
+- [x] add the c code style guide document
+Also change variable names to follow the new law.
+
 - [ ] every table dir should have a FIELDS file from which we take the amount of fields and what kind they are
 - [ ] now that we have `SDB_DATASET_VERSION`, the test can easily create an incompatible database to check against the case of opening it
 - [ ] there should be an `APP_VERSION` root file

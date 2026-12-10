@@ -12,15 +12,15 @@
 #define TABLENAME "addtbltest"
 
 void
-testCreate(char *db_path)
+testCreate(char *dbPath)
 {
 	struct SDB db;
 
-	assert(SDB_CreateDb(&db, db_path, "SDB_test", APP_REPOSITORY) == SDB_OK);
-	assert(SDB_VERSION_MAJOR == db.v_major);
-	assert(SDB_VERSION_MINOR == db.v_minor);
-	assert(SDB_VERSION_PATCH == db.v_patch);
-	assert(strcmp(db.path, db_path) == 0);
+	assert(SDB_CreateDb(&db, dbPath, "SDB_test", APP_REPOSITORY) == SDB_OK);
+	assert(SDB_VERSION_MAJOR == db.vMajor);
+	assert(SDB_VERSION_MINOR == db.vMinor);
+	assert(SDB_VERSION_PATCH == db.vPatch);
+	assert(strcmp(db.path, dbPath) == 0);
 	assert(db.tables == 0);
 
 	assert(SDB_CreateDb(
@@ -29,38 +29,38 @@ testCreate(char *db_path)
 		"SDB_test",
 		APP_REPOSITORY) ==
 			SDB_ECOULDNTCREATE);
-	assert(db.v_major == 0);
-	assert(db.v_minor == 0);
-	assert(db.v_patch == 0);
+	assert(db.vMajor == 0);
+	assert(db.vMinor == 0);
+	assert(db.vPatch == 0);
 	assert(db.tables == 0);
 }
 
 void
-testOpen(const char *db_path)
+testOpen(const char *dbPath)
 {
 	struct SDB db;
 
-	assert(SDB_OpenDb(&db, db_path) == SDB_OK);
-	assert(SDB_VERSION_MAJOR == db.v_major);
-	assert(SDB_VERSION_MINOR == db.v_minor);
-	assert(SDB_VERSION_PATCH == db.v_patch);
-	assert(strcmp(db.path, db_path) == 0);
+	assert(SDB_OpenDb(&db, dbPath) == SDB_OK);
+	assert(SDB_VERSION_MAJOR == db.vMajor);
+	assert(SDB_VERSION_MINOR == db.vMinor);
+	assert(SDB_VERSION_PATCH == db.vPatch);
+	assert(strcmp(db.path, dbPath) == 0);
 	assert(db.tables == 0);
 
 	assert(SDB_OpenDb(&db, "/usr/share/thisshouldntbehere") ==
 		SDB_ENOTFOUND);
-	assert(db.v_major == 0);
-	assert(db.v_minor == 0);
-	assert(db.v_patch == 0);
+	assert(db.vMajor == 0);
+	assert(db.vMinor == 0);
+	assert(db.vPatch == 0);
 	assert(db.tables == 0);
 }
 /*
 void
-testAddTable(const char *db_path)
+testAddTable(const char *dbPath)
 {
 	struct SDB db;
 
-	SDB_OpenDb(&db, db_path);
+	SDB_OpenDb(&db, dbPath);
 	assert(db.tables == 0);
 
 	assert(SDB_AddTable(&db, TABLENAME) == SDB_OK);
@@ -70,7 +70,7 @@ testAddTable(const char *db_path)
 	assert(db.tables == 1);
 }
 
-testAddDataset(const char *db_path)
+testAddDataset(const char *dbPath)
 {
 	const char **data = {
 		"this",
@@ -83,7 +83,7 @@ testAddDataset(const char *db_path)
 	};
 	struct SDB db;
 
-	SDB_OpenDb(&db, db_path);
+	SDB_OpenDb(&db, dbPath);
 	assert(db.tables == 1);
 	assert(SDB_GetTableIndex(&db, TABLENAME) == SDB_INDEX_FIRST);
 
@@ -96,7 +96,7 @@ main(
 	int    argc,
 	char **argv)
 {
-	char db_path[SDB_PATH_SIZE] = "";
+	char dbPath[SDB_PATH_SIZE] = "";
 	char *home;
 
 	(void) argc;
@@ -105,16 +105,16 @@ main(
 	home = getenv("HOME");
 	assert(NULL != home);
 
-	assert(SDB_CatFilepath(db_path, SDB_PATH_SIZE, home) == SDB_OK);
+	assert(SDB_CatFilepath(dbPath, SDB_PATH_SIZE, home) == SDB_OK);
 	assert(SDB_CatFilepath(
-		db_path,
+		dbPath,
 		SDB_PATH_SIZE,
 		".local/share/SDB_test") == SDB_OK);
 
-	testCreate(db_path);
-	testOpen(db_path);
-	/*testAddTable(db_path);
-	testAddDataset(db_path);*/
+	testCreate(dbPath);
+	testOpen(dbPath);
+	/*testAddTable(dbPath);
+	testAddDataset(dbPath);*/
 
 	printf("All tests passed :)\n");
 
